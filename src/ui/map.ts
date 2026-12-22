@@ -772,7 +772,6 @@ export class Map extends Evented<MapEventType> {
 
     constructor(options: MapOptions) {
         super();
-        getGlobalWorkerPool().on('restart', this._handleWorkersRestarted);
         getGlobalDispatcher().watchWorkers();
         const resolvedOptions = {...defaultOptions, ...options, canvasContextAttributes: {
             ...defaultOptions.canvasContextAttributes,
@@ -856,6 +855,7 @@ export class Map extends Evented<MapEventType> {
             this._cleanupContainer();
             throw error;
         }
+        getGlobalWorkerPool().on('restart', this._handleWorkersRestarted);
         this._imageQueueHandle = ImageRequest.addThrottleControl(() => this.isMoving());
 
         this.on('move', () => this._update(false));

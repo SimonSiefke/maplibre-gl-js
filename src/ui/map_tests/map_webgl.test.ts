@@ -4,6 +4,10 @@ import {createMap, beforeMapTest, sleep} from '../../util/test/util.ts';
 import {GPUInitializationError} from '../../util/gpu_initialization_error.ts';
 import {getGlobalWorkerPool} from '../../util/global_worker_pool.ts';
 
+function countRestartListeners(): number {
+    return getGlobalWorkerPool()._listeners?.restart?.length ?? 0;
+}
+
 let originalGetContext: typeof HTMLCanvasElement.prototype.getContext;
 beforeEach(() => {
     beforeMapTest();
@@ -240,6 +244,17 @@ test('GPUInitializationError has null statusMessage when no webglcontextcreation
     }
     expect(err).toBeInstanceOf(GPUInitializationError);
     expect(err.statusMessage).toBeNull();
+});
+
+test('a map whose constructor throws does not stay registered in the worker pool', () => {
+    const listenersBefore = countRestartListeners();
+
+    expect(() => createMap({container: 'missing'})).toThrow('Container \'missing\' not found.');
+    expect(countRestartListeners()).toBe(listenersBefore);
+
+    HTMLCanvasElement.prototype.getContext = () => null;
+    expect(() => createMap()).toThrow(GPUInitializationError);
+    expect(countRestartListeners()).toBe(listenersBefore);
 });
 
 test('context recreation failure after "webglcontextrestored" fires ErrorEvent with GPUInitializationError', async () => {
